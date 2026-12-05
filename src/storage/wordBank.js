@@ -1,3 +1,5 @@
+import { TIER_WORDS } from '../game/words.js';
+
 const KEY = 'waders_word_bank';
 const DEFAULT_WORDS = [
   'cat', 'hat', 'bat', 'rat', 'sat',
@@ -37,8 +39,11 @@ export function clearWordBank() {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
 }
 
-export function randomWord(exclude = []) {
-  const all = getWordBank();
+// Tier 1 uses the word bank. Higher tiers use longer built-in words, with some
+// homework words mixed back in so they keep getting practised.
+export function randomWord(exclude = [], tier = 1) {
+  const review = tier > 1 && stored().length > 0 && Math.random() < 0.25;
+  const all = tier > 1 && !review ? Object.keys(TIER_WORDS[tier]) : getWordBank();
   const bank = all.filter((w) => !exclude.includes(w));
   const pool = bank.length ? bank : all;
   return pool[Math.floor(Math.random() * pool.length)];

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { getWordBank } from '../../storage/wordBank.js';
+import { getWordBank, customWordCount } from '../../storage/wordBank.js';
+import { TIER_FAMILIES } from '../words.js';
 import { addBackground, playMusic, sfx } from '../audio.js';
 import { LEVELS, completeLevel, showIntro } from '../campaign.js';
 
@@ -24,13 +25,21 @@ export class MiniMissionScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '16px', color: '#ffff00', stroke: '#000', strokeThickness: 5
     }).setOrigin(0.5);
 
-    // Pick the two biggest rhyme families from the word bank.
-    const families = {};
-    for (const w of getWordBank()) {
-      const fam = w.slice(-2);
-      families[fam] = (families[fam] || 0) + 1;
+    // Homework words sort by their own rhyme families; otherwise use the level's tier.
+    const tierFamilies = TIER_FAMILIES[LEVELS[this.levelIdx].tier];
+    if (tierFamilies && !customWordCount()) {
+      this.families = Object.keys(tierFamilies);
+      this.words = Object.values(tierFamilies).flat();
+    } else {
+      // Pick the two biggest rhyme families from the word bank.
+      this.words = getWordBank();
+      const families = {};
+      for (const w of this.words) {
+        const fam = w.slice(-2);
+        families[fam] = (families[fam] || 0) + 1;
+      }
+      this.families = Object.keys(families).sort((a, b) => families[b] - families[a]).slice(0, 2);
     }
-    this.families = Object.keys(families).sort((a, b) => families[b] - families[a]).slice(0, 2);
 
     this.baskets = {};
     this.families.forEach((fam, i) => {
@@ -64,10 +73,14 @@ export class MiniMissionScene extends Phaser.Scene {
     this.scoreText.setText(`SORTED ${this.sorted}/${this.goal}`);
   }
 
+  familyOf(word) {
+    return this.families.find((fam) => word.endsWith(fam));
+  }
+
   spawnWord() {
     if (this.done || this.active.size >= 3) return;
     const shown = [...this.active].map((l) => l.word);
-    const pool = getWordBank().filter((w) => this.families.includes(w.slice(-2)) && !shown.includes(w));
+    const pool = this.words.filter((w) => this.familyOf(w) && !shown.includes(w));
     if (!pool.length) return;
     const word = pool[Math.floor(Math.random() * pool.length)];
     const x = Phaser.Math.Between(140, this.scale.width - 140);
@@ -106,7 +119,7 @@ export class MiniMissionScene extends Phaser.Scene {
       ([, b]) => Phaser.Math.Distance.Between(label.x, label.y, b.x, b.y) < 130
     );
     if (!hit) return this.respawn(label);
-    if (hit[0] !== label.word.slice(-2)) {
+    if (hit[0] !== this.familyOf(label.word)) {
       sfx(this, 'sfx-wrong');
       this.cameras.main.shake(150, 0.006);
       return this.respawn(label);

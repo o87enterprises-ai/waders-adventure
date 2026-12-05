@@ -1,17 +1,17 @@
 import Phaser from 'phaser';
 import { randomWord } from '../../storage/wordBank.js';
-import { splitVowels } from '../../homework/parser.js';
+import { makePuzzle, maskWord } from '../words.js';
+import { createSpellPad } from '../spellPad.js';
 import { addBackground, playMusic, sfx } from '../audio.js';
 import { LEVELS, completeLevel, showIntro } from '../campaign.js';
 import { clueFor, sentenceFor, speak, vowelReminder, VOWEL_KEYWORDS } from '../hints.js';
 
-const VOWELS = ['a', 'e', 'i', 'o', 'u'];
 const FONT = '"Press Start 2P"';
 const SPEED = 240;
 const JUMP = -640;
 const GROUND_TOP = 480;
 
-// Mario-style level: run, jump, bump "?" blocks from below to answer the vowel,
+// Mario-style level: run, jump, bump "?" blocks from below to spell the word,
 // solve them all to raise the goal flag, then touch the flag.
 export class PlatformerScene extends Phaser.Scene {
   constructor() { super('PlatformerScene'); }
@@ -325,17 +325,19 @@ export class PlatformerScene extends Phaser.Scene {
       const x = this.blockX(i);
       const bottom = i % 2 ? 300 : 330; // both reachable with a jump
       const y = bottom - 25;
-      const word = randomWord(used);
+      const tier = LEVELS[this.levelIdx].tier;
+      const word = randomWord(used, tier);
       used.push(word);
-      const parts = splitVowels(word);
+      const puzzle = makePuzzle(word, tier);
 
-      const img = this.physics.add.staticImage(x, y, 'wordBlock').setScale(0.6).refreshBody();
-      img.setDepth(5);
-      const label = this.add.text(x, y, `${parts.consonantStart.toUpperCase()}_${parts.consonantEnd.toUpperCase()}`, {
+      const img = this.physics.add.staticImage(x, y, 'wordBlock').setScale(0.6).setDepth(5);
+      const label = this.add.text(x, y, maskWord(puzzle, 0, ''), {
         fontFamily: FONT, fontSize: '16px', color: '#fff'
       }).setOrigin(0.5).setDepth(6);
+      // widen the block to fit long words
+      img.setDisplaySize(Math.max(img.displayWidth, label.width + 24), img.displayHeight).refreshBody();
       img.word = word;
-      img.vowel = parts.vowel;
+      img.puzzle = puzzle;
       img.label = label;
       img.solved = false;
       img.lockUntil = 0;
@@ -346,7 +348,7 @@ export class PlatformerScene extends Phaser.Scene {
 
   onBump(block) {
     if (block.solved || this.promptActive || this.time.now < block.lockUntil) return;
-    if (this.wade.body.touching.up) this.openVowelPrompt(block);
+    if (this.wade.body.touching.up) this.openSpellPrompt(block);
   }
 
   updateHUD() {
@@ -385,73 +387,59 @@ export class PlatformerScene extends Phaser.Scene {
     if (jump && grounded) this.wade.setVelocityY(JUMP);
   }
 
-  openVowelPrompt(block) {
+  openSpellPrompt(block) {
     this.promptActive = true;
     if (this.endSlide) this.endSlide();
     this.physics.pause();
     const { width, height } = this.scale;
     const D = 100;
+    const { puzzle, word } = block;
+    const say = () => speak(word);
 
-    const overlay = this.add.rectangle(width / 2, height / 2, width, 280, 0x000000, 0.88)
+    const overlay = this.add.rectangle(width / 2, height / 2, width, 360, 0x000000, 0.92)
       .setScrollFactor(0).setDepth(D);
-    const p = splitVowels(block.word);
-    const title = this.add.text(width / 2, height / 2 - 92,
-      `${p.consonantStart.toUpperCase()}  _  ${p.consonantEnd.toUpperCase()}`, {
-        fontFamily: FONT, fontSize: '40px', color: '#ffff00', stroke: '#000', strokeThickness: 6
-      }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1);
-    const clue = clueFor(block.word);
-    const sub = this.add.text(width / 2, height / 2 - 52, clue || 'PICK THE VOWEL', {
+    const title = this.add.text(width / 2, height / 2 - 130, maskWord(puzzle), {
+      fontFamily: FONT, fontSize: '36px', color: '#ffff00', stroke: '#000', strokeThickness: 6
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1);
+    const sub = this.add.text(width / 2, height / 2 - 72, clueFor(word) || 'LISTEN AND SPELL', {
       fontFamily: FONT, fontSize: '13px', color: '#fff', align: 'center', wordWrap: { width: width - 80 }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1);
-    const sentence = this.add.text(width / 2, height / 2 - 24, sentenceFor(block.word), {
-      fontFamily: FONT, fontSize: '12px', color: '#ffe066', align: 'center', wordWrap: { width: width - 80 }
+    const sentence = this.add.text(width / 2, height / 2 - 38, sentenceFor(word), {
+      fontFamily: FONT, fontSize: '12px', color: '#ffe066', align: 'center',
+      wordWrap: { width: width - 80 }, lineSpacing: 6
     }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1);
     const hear = this.add.text(width / 2, height / 2 + 8, '🔊 HEAR IT', {
       fontFamily: FONT, fontSize: '12px', color: '#fff',
       backgroundColor: '#2266cc', padding: { x: 10, y: 6 }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1).setInteractive({ useHandCursor: true });
-    hear.on('pointerdown', () => speak(block.word));
-    speak(block.word);
+    hear.on('pointerdown', say);
+    say();
 
-    const keywords = [];
-    const buttons = VOWELS.map((v, i) => {
-      const bx = width / 2 + (i - 2) * 100;
-      const kw = this.add.text(bx, height / 2 + 104, VOWEL_KEYWORDS[v], {
-        fontFamily: FONT, fontSize: '9px', color: '#ffe066'
-      }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1);
-      keywords.push(kw);
-      const b = this.add.text(bx, height / 2 + 62, v.toUpperCase(), {
-        fontFamily: FONT, fontSize: '28px', color: '#000',
-        backgroundColor: '#ffcc00', padding: { x: 16, y: 16 }
-      }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1).setInteractive({ useHandCursor: true });
-      b.on('pointerdown', () => finish(v));
-      return b;
-    });
-
-    const ui = [overlay, title, sub, sentence, hear, ...buttons, ...keywords];
-    const onKey = (e) => {
-      const key = e.key.toLowerCase();
-      if (VOWELS.includes(key)) finish(key);
-    };
-    const finish = (picked) => {
-      this.input.keyboard.off('keydown', onKey);
-      ui.forEach((el) => el.destroy());
+    const tier = LEVELS[this.levelIdx].tier;
+    const close = (solved, picked) => {
+      pad.destroy();
+      [overlay, title, sub, sentence, hear].forEach((el) => el.destroy());
+      this.input.keyboard.resetKeys(); // typed W/A/D must not move Wade afterwards
       this.promptActive = false;
       this.physics.resume();
-      if (picked === block.vowel) this.solveBlock(block);
-      else {
-        sfx(this, 'sfx-wrong');
-        this.time.delayedCall(350, () => speak(block.word)); // replay the word + sentence as a second hint
-        const normalHint = 'BUMP ? BLOCKS FROM BELOW · STOMP THE BOTS!';
-        this.hintText.setText(`NOT ${picked.toUpperCase()}! ${vowelReminder(block.word, block.vowel)}`);
-        this.time.delayedCall(4000, () => { if (!this.done && this.hintText.text.startsWith('NOT ')) this.hintText.setText(normalHint); });
-        this.cameras.main.shake(200, 0.01);
-        block.lockUntil = this.time.now + 700;
-        this.wade.setVelocityY(0);
-      }
+      if (solved) return this.solveBlock(block);
+      sfx(this, 'sfx-wrong');
+      this.time.delayedCall(350, () => speak(word)); // replay the word + sentence as a second hint
+      const normalHint = 'BUMP ? BLOCKS FROM BELOW · STOMP THE BOTS!';
+      // Longer words are not revealed: the block is still there to be spelled.
+      const why = tier <= 1 ? vowelReminder(word, word[puzzle.blanks[0]]) : 'LISTEN AGAIN!';
+      this.hintText.setText(`NOT ${picked.toUpperCase()}! ${why}`);
+      this.time.delayedCall(4000, () => { if (!this.done && this.hintText.text.startsWith('NOT ')) this.hintText.setText(normalHint); });
+      this.cameras.main.shake(200, 0.01);
+      block.lockUntil = this.time.now + 700;
+      this.wade.setVelocityY(0);
     };
-    // Delay key listener one tick so the jump key can't answer instantly.
-    this.time.delayedCall(150, () => { if (this.promptActive) this.input.keyboard.on('keydown', onKey); });
+    const pad = createSpellPad(this, puzzle, {
+      y: height / 2 + 80, depth: D + 1,
+      captions: tier <= 1 ? VOWEL_KEYWORDS : null,
+      onProgress: (n) => title.setText(maskWord(puzzle, n)),
+      onDone: close
+    });
   }
 
   solveBlock(block) {

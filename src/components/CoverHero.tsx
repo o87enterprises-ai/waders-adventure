@@ -112,8 +112,8 @@ export default function CoverHero() {
             LEARNING SAVES THE DAY!
           </div>
           <p className="mt-6 text-lg text-slate-200">
-            Help Wade read his way across the city. Bump <strong>?</strong> blocks, pick the missing
-            vowel, stomp the bots and take down Doctor Doom!
+            Help Wade read his way across the city. Bump <strong>?</strong> blocks, spell the missing
+            letters, stomp the bots and take down Doctor Doom!
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-5 md:justify-start">
             <Link href="/play" className="comic-btn bg-red-600">

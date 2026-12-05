@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import { randomWord } from '../../storage/wordBank.js';
-import { splitVowels } from '../../homework/parser.js';
+import { makePuzzle, maskWord } from '../words.js';
+import { createSpellPad } from '../spellPad.js';
 import { addBackground, playMusic, sfx } from '../audio.js';
 import { LEVELS, completeLevel, showIntro } from '../campaign.js';
 import { clueFor, sentenceFor, speak, vowelReminder, VOWEL_KEYWORDS } from '../hints.js';
-
-const VOWELS = ['a', 'e', 'i', 'o', 'u'];
 
 export class FighterScene extends Phaser.Scene {
   constructor() { super('FighterScene'); }
@@ -17,7 +16,8 @@ export class FighterScene extends Phaser.Scene {
     this.enemyName = L.enemy || 'DOOM';
     this.wadeHP = 3;
     this.doomHP = L.hp || 3;
-    this.locked = false;
+    this.tier = L.tier;
+    this.pad = null;
     this.recentWords = [];
 
     addBackground(this, 'bgArena', 0x1a0033);
@@ -41,13 +41,13 @@ export class FighterScene extends Phaser.Scene {
       stroke: '#000', strokeThickness: 8
     }).setOrigin(0.5);
 
-    this.clueText = this.add.text(width / 2, 165, '', {
-      fontFamily: '"Press Start 2P"', fontSize: '14px', color: '#ffffff',
-      stroke: '#000', strokeThickness: 4
+    this.clueText = this.add.text(width / 2, 160, '', {
+      fontFamily: '"Press Start 2P"', fontSize: '13px', color: '#ffffff',
+      stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 740 }, lineSpacing: 6
     }).setOrigin(0.5);
     this.sentenceText = this.add.text(width / 2, 192, '', {
       fontFamily: '"Press Start 2P"', fontSize: '12px', color: '#ffe066',
-      stroke: '#000', strokeThickness: 4
+      stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 740 }, lineSpacing: 4
     }).setOrigin(0.5);
     this.add.text(width / 2 + 330, 110, '🔊', { fontSize: '36px' }).setOrigin(0.5)
       .setInteractive({ useHandCursor: true })
@@ -56,12 +56,6 @@ export class FighterScene extends Phaser.Scene {
     this.feedbackText = this.add.text(width / 2, 228, '', {
       fontFamily: '"Press Start 2P"', fontSize: '15px', color: '#fff'
     }).setOrigin(0.5);
-
-    this.buildVowelButtons();
-    this.input.keyboard.on('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if (VOWELS.includes(k)) this.onVowel(k);
-    });
 
     this.updateHP();
 
@@ -76,53 +70,31 @@ export class FighterScene extends Phaser.Scene {
     showIntro(this, this.levelIdx);
   }
 
-  buildVowelButtons() {
-    const { width, height } = this.scale;
-    const btnY = height - 70;
-    const spacing = 100;
-    const startX = width / 2 - (spacing * (VOWELS.length - 1)) / 2;
-
-    VOWELS.forEach((v, i) => {
-      const x = startX + i * spacing;
-      const img = this.add.image(x, btnY, 'vowelBtn')
-        .setInteractive({ useHandCursor: true })
-        .setScale(0.9);
-      const label = this.add.text(x, btnY, v.toUpperCase(), {
-        fontFamily: '"Press Start 2P"', fontSize: '32px', color: '#000'
-      }).setOrigin(0.5);
-      this.add.text(x, btnY + 46, VOWEL_KEYWORDS[v], {
-        fontFamily: '"Press Start 2P"', fontSize: '9px', color: '#ffe066',
-        stroke: '#000', strokeThickness: 3
-      }).setOrigin(0.5);
-      img.on('pointerdown', () => this.onVowel(v));
-      // subtle bounce
-      this.tweens.add({ targets: img, scale: 0.95, duration: 500, yoyo: true, repeat: -1 });
-    });
-  }
-
   nextRound() {
-    this.locked = false;
+    this.pad?.destroy();
     this.feedbackText.setText('');
-    const word = randomWord(this.recentWords);
+    const word = randomWord(this.recentWords, this.tier);
     this.recentWords.push(word);
     if (this.recentWords.length > 6) this.recentWords.shift();
 
-    const parts = splitVowels(word);
+    const puzzle = makePuzzle(word, this.tier);
     this.currentWord = word;
-    this.currentVowel = parts.vowel;
-    this.promptText.setText(
-      `${parts.consonantStart.toUpperCase()}  _  ${parts.consonantEnd.toUpperCase()}`
-    );
+    this.showWord(puzzle, 0);
     this.clueText.setText(clueFor(word));
     this.sentenceText.setText(sentenceFor(word));
     speak(word);
+
+    this.pad = createSpellPad(this, puzzle, {
+      y: this.scale.height - 70,
+      captions: this.tier <= 1 ? VOWEL_KEYWORDS : null,
+      onProgress: (n) => this.showWord(puzzle, n),
+      onDone: (ok, picked) => (ok ? this.onCorrect() : this.onWrong(picked, puzzle))
+    });
   }
 
-  onVowel(v) {
-    if (this.locked) return;
-    this.locked = true;
-    if (v === this.currentVowel) this.onCorrect();
-    else this.onWrong(v);
+  showWord(puzzle, filled) {
+    this.promptText.setScale(1).setText(maskWord(puzzle, filled));
+    this.promptText.setScale(Math.min(1, 560 / this.promptText.width));
   }
 
   onCorrect() {
@@ -146,9 +118,10 @@ export class FighterScene extends Phaser.Scene {
     });
   }
 
-  onWrong(picked) {
-    this.feedbackText.setText(`Not ${picked.toUpperCase()}! ${vowelReminder(this.currentWord, this.currentVowel)}`)
-      .setColor('#ff6666');
+  onWrong(picked, puzzle) {
+    const vowel = this.currentWord[puzzle.blanks[0]];
+    const why = this.tier <= 1 ? vowelReminder(this.currentWord, vowel) : `It's ${this.currentWord.toUpperCase()}`;
+    this.feedbackText.setText(`Not ${picked.toUpperCase()}! ${why}`).setColor('#ff6666');
     this.time.delayedCall(350, () => speak(this.currentWord));
     this.tweens.add({
       targets: this.doom,
@@ -177,7 +150,7 @@ export class FighterScene extends Phaser.Scene {
   checkWin() {
     if (this.doomHP <= 0) completeLevel(this, this.levelIdx, 50 + this.wadeHP * 10);
     else if (this.wadeHP <= 0) this.endGame('OUCH! TRY AGAIN', '#ff1744');
-    else this.time.delayedCall(700, () => this.nextRound());
+    else this.time.delayedCall(1200, () => this.nextRound());
   }
 
   endGame(msg, color) {

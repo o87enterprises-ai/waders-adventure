@@ -43,14 +43,3 @@ export function extractCVCWords(rawText) {
   }
   return Array.from(found);
 }
-
-export function splitVowels(word) {
-  const v = word.match(/[aeiou]/);
-  if (!v) return null;
-  return {
-    consonantStart: word.slice(0, v.index),
-    vowel: v[0],
-    consonantEnd: word.slice(v.index + 1),
-    word
-  };
-}
