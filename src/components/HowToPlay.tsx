@@ -12,20 +12,20 @@ const STEPS = [
     title: 'Hit a ? block from below',
     body: (
       <>
-        Jump up into a <strong>?</strong> block. A word appears with a vowel missing, like{' '}
-        <span className="font-pixel text-[#3c1974]">C _ T</span>.
+        Jump up into a <strong>?</strong> block. A word appears with letters missing, like{' '}
+        <span className="font-pixel text-[#3c1974]">C _ T</span>. Words get longer in later levels.
       </>
     ),
   },
   {
     n: 2,
     pow: 'LISTEN!',
-    title: 'Hear it, then pick the vowel',
+    title: 'Hear it, then spell it',
     body: (
       <>
-        Wade says the word out loud and shows a picture clue. Tap <strong>🔊 HEAR IT</strong> to
-        hear it again, then choose <Key>A</Key> <Key>E</Key> <Key>I</Key> <Key>O</Key>{' '}
-        <Key>U</Key>.
+        Wade says the word out loud and shows a picture and story clue. Tap <strong>🔊 HEAR IT</strong> to
+        hear it again, then pick the missing letters in order. Early levels only ask for the vowel;
+        the last levels ask for the whole word.
       </>
     ),
   },
@@ -49,7 +49,7 @@ const LEVEL_TYPES = [
     body: (
       <>
         Stomp the bots by landing on top of them. Dodge spikes, drones and pits. Wade has{' '}
-        <strong>3 hearts</strong>. A wrong vowel never costs a heart, it just repeats the word.
+        <strong>3 hearts</strong>. A wrong letter never costs a heart, it just repeats the word.
       </>
     ),
   },
@@ -69,8 +69,8 @@ const LEVEL_TYPES = [
     name: 'Boss fights',
     body: (
       <>
-        Every right vowel is a punch that hurts the villain. Every wrong one lets the villain hit
-        Wade back. Win before Wade runs out of hearts!
+        Every word spelled right is a punch that hurts the villain. Every wrong letter lets the
+        villain hit Wade back. Win before Wade runs out of hearts!
       </>
     ),
   },
@@ -130,8 +130,8 @@ export default function HowToPlay() {
                   <dd className="flex flex-wrap gap-1"><Key>↑</Key> <Key>W</Key> <Key>Space</Key></dd>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <dt className="w-24 shrink-0">Pick vowel</dt>
-                  <dd className="flex flex-wrap gap-1"><Key>A</Key> <Key>E</Key> <Key>I</Key> <Key>O</Key> <Key>U</Key></dd>
+                  <dt className="w-24 shrink-0">Pick letter</dt>
+                  <dd>Type the letter</dd>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <dt className="w-24 shrink-0">Start</dt>
@@ -156,7 +156,7 @@ export default function HowToPlay() {
                   <dd>Tap the right side of the screen (or the <Key>▲</Key> button). Use a second finger while sliding!</dd>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <dt className="w-24 shrink-0">Pick vowel</dt>
+                  <dt className="w-24 shrink-0">Pick letter</dt>
                   <dd>Tap the big yellow letter</dd>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

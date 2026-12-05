@@ -1,3 +1,5 @@
+import { TIER_WORDS } from './words.js';
+
 // Hints for the vowel prompts. Many words share the same consonants (B_G = big / bug,
 // T_P = tap / tip / top), so every word has:
 //   - an emoji + a short DESCRIPTION that only fits that word, and
@@ -178,16 +180,23 @@ const HINTS = {
 
 export { HINTS };
 
-// "🐀 a small animal with a long tail" — the descriptive clue line.
+function storyFor(word) {
+  for (const words of Object.values(TIER_WORDS)) {
+    if (Object.hasOwn(words, word)) return words[word];
+  }
+  return null;
+}
+
+// The picture + description line. Longer words show just their picture; the story does the rest.
 export function clueFor(word) {
   const h = HINTS[word];
-  return h ? `${h[0]} ${h[1]}` : '';
+  if (h) return `${h[0]} ${h[1]}`;
+  return storyFor(word)?.[0] ?? '';
 }
 
 // "The ___ ran up the pipe." — the fill-in-the-blank line ('' for unknown words).
 export function sentenceFor(word) {
-  const h = HINTS[word];
-  return h ? h[2] : '';
+  return HINTS[word]?.[2] ?? storyFor(word)?.[1] ?? '';
 }
 
 // Picture words that teach each short vowel sound.
