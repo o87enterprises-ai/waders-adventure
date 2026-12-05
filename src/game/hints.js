@@ -1,4 +1,6 @@
-// Hints for the spelling prompts: spoken word (Web Speech API) + a short picture clue.
+import { TIER_WORDS } from './words.js';
+
+// Hints for the spelling prompts: spoken word (Web Speech API) + a picture or story clue.
 // Words without a clue still get the spoken word, so every prompt is unambiguous.
 const CLUES = {
   cat: '🐱 says meow', hat: '🎩 goes on your head', bat: '🦇 flies at night', rat: '🐀 a small rodent', sat: '🪑 past of sit', mat: '🧽 a floor mat', fat: '🐖 not thin', pat: '🐕 a gentle tap',
@@ -26,8 +28,23 @@ const CLUES = {
   web: '🕸️ a spider makes it', yam: '🍠 a sweet root food', ram: '🐏 a male sheep', ham: '🍖 a pink meat', jam: '🍓 sweet fruit spread'
 };
 
+function storyFor(word) {
+  for (const words of Object.values(TIER_WORDS)) {
+    if (Object.hasOwn(words, word)) return words[word];
+  }
+  return null;
+}
+
 export function clueFor(word) {
+  const story = storyFor(word);
+  if (story) return `${story[0]} ${story[1].replace('___', '_____')}`;
   return CLUES[word] || '';
+}
+
+// What to read aloud: the word, plus its story sentence when it has one.
+export function spokenHint(word) {
+  const story = storyFor(word);
+  return story ? `${word}. ${story[1].replace('___', word)} ${word}.` : word;
 }
 
 export function speak(word) {

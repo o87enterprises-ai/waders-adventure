@@ -7,14 +7,14 @@ const KEY = 'waders_progress';
 const SCENE_FOR = { platformer: 'PlatformerScene', mission: 'MiniMissionScene', fight: 'FighterScene' };
 
 export const LEVELS = [
-  { type: 'platformer', name: 'ROOFTOP RUN', blocks: 2, screens: 1, bots: 1 },
-  { type: 'platformer', name: 'CITY STREET', blocks: 3, screens: 2, bots: 2, spikes: 1 },
-  { type: 'mission', name: 'SORT IT OUT', goal: 5 },
-  { type: 'fight', name: 'DOOM BOT', enemy: 'BOT', hp: 2, scale: 1.7 },
-  { type: 'platformer', name: 'FIRE ESCAPES', blocks: 4, screens: 3, bots: 3, spikes: 2, drones: 1, pits: 1 },
-  { type: 'mission', name: 'WORD FAMILIES', goal: 8 },
-  { type: 'platformer', name: 'DOOM TOWER', blocks: 5, screens: 4, bots: 4, spikes: 3, drones: 2, pits: 2 },
-  { type: 'fight', name: 'DOCTOR DOOM', enemy: 'DOOM', hp: 5, scale: 2.2, boss: true }
+  { type: 'platformer', name: 'ROOFTOP RUN', tier: 1, blocks: 2, screens: 1, bots: 1 },
+  { type: 'platformer', name: 'CITY STREET', tier: 1, blocks: 3, screens: 2, bots: 2, spikes: 1 },
+  { type: 'mission', name: 'SORT IT OUT', tier: 2, goal: 5 },
+  { type: 'fight', name: 'DOOM BOT', tier: 2, enemy: 'BOT', hp: 2, scale: 1.7 },
+  { type: 'platformer', name: 'FIRE ESCAPES', tier: 3, blocks: 4, screens: 3, bots: 3, spikes: 2, drones: 1, pits: 1 },
+  { type: 'mission', name: 'WORD FAMILIES', tier: 3, goal: 8 },
+  { type: 'platformer', name: 'DOOM TOWER', tier: 4, blocks: 5, screens: 4, bots: 4, spikes: 3, drones: 2, pits: 2 },
+  { type: 'fight', name: 'DOCTOR DOOM', tier: 4, enemy: 'DOOM', hp: 5, scale: 2.2, boss: true }
 ];
 
 export function getProgress() {
